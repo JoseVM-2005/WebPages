@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Duck</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦆</text></svg>">
+<style>
+  :root {
+    --bg: #ffe27a;
+    --card: #fffaf0;
+    --ink: #2b2a33;
+    --accent: #ff7a3d;
+    --muted: #6d6a78;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #23213a; --card: #302d4f; --ink: #fff6e0; --accent: #ffc83d; --muted: #b9b4d6; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Georgia, "Times New Roman", serif;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 2rem 1rem 3rem;
+  }
+  header { text-align: center; margin-bottom: 1.5rem; }
+  .duck { font-size: 3.5rem; display: inline-block; cursor: pointer; user-select: none; }
+  .duck.quack { animation: wobble .6s ease; }
+  @keyframes wobble { 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
+  h1 { margin: .2rem 0 0; font-size: 2rem; }
+  .day { color: var(--muted); font-family: system-ui, sans-serif; font-size: .95rem; margin-top: .3rem; }
+  main {
+    background: var(--card);
+    width: 100%; max-width: 640px;
+    border-radius: 18px;
+    padding: 1.8rem 1.5rem;
+    box-shadow: 0 6px 0 var(--accent);
+  }
+  .quote { font-size: 1.5rem; line-height: 1.45; margin: 0; }
+  .by { margin-top: 1rem; color: var(--muted); font-family: system-ui, sans-serif; }
+  .setup { font-size: 1.3rem; line-height: 1.45; margin: 0 0 1.2rem; }
+  button.reveal {
+    background: var(--accent); color: #fff; border: 0; border-radius: 999px;
+    padding: .6rem 1.2rem; font: 600 1rem system-ui, sans-serif; cursor: pointer;
+  }
+  button.reveal:focus-visible, .duck:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .punch { font-size: 1.3rem; line-height: 1.45; margin: 0; font-style: italic; }
+  .media { width: 100%; border-radius: 12px; display: block; }
+  .video { position: relative; aspect-ratio: 16 / 9; }
+  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 12px; }
+  .caption { margin: 1rem 0 0; font-size: 1.1rem; line-height: 1.4; }
+  footer { margin-top: 1.5rem; color: var(--muted); font-family: system-ui, sans-serif; font-size: .9rem; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { .duck.quack { animation: none; } }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="duck" id="duck" role="button" tabindex="0" aria-label="Quack">🦆</span>
+  <h1>Daily Duck</h1>
+  <div class="day" id="day"></div>
+</header>
+
+<main id="content" aria-live="polite"></main>
+
+<footer id="footer"></footer>
+
+<script>
+/* ============================================================
+   CONFIG
+   ============================================================ */
+
+// Day 1 of the duck. Format: [year, month, day]. Change to the day you hand over the gift.
+const START = [2026, 12, 25];
+
+// Shuffle seed: change it to get a different (but still fixed) order.
+const SEED = 20261225;
+
+/* ============================================================
+   THE BANK
+   Types:
+     { type: "quote",   text: "...", by: "..." }
+     { type: "joke",    setup: "...", punch: "..." }
+     { type: "youtube", id: "VIDEO_ID", caption: "..." }
+     { type: "image",   src: "images/duck1.jpg", caption: "..." }   (file in repo or full URL)
+     { type: "text",    text: "..." }
+   ============================================================ */
+const BANK = [
+  { type: "quote", text: "The only way to do great work is to love what you do.", by: "Steve Jobs" },
+  { type: "joke", setup: "Why don't scientists trust atoms?", punch: "Because they make up everything." },
+  { type: "youtube", id: "dQw4w9WgXcQ", caption: "A classic. You knew it was coming." },
+  { type: "text", text: "Today's mission: drink a glass of water and say something nice to someone." },
+  { type: "joke", setup: "What do you call a duck that gets all A's?", punch: "A wise quacker." },
+  { type: "image", src: "https://placehold.co/800x500/ffe27a/2b2a33?text=Funny+image+goes+here", caption: "Replace me with something good." },
+  { type: "quote", text: "In the middle of difficulty lies opportunity.", by: "Albert Einstein" },
+];
+
+/* ============================================================
+   LOGIC (no need to touch below this line)
+   ============================================================ */
+
+// Seeded PRNG (mulberry32)
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Deterministic shuffle of indices 0..n-1 for a given cycle
+function order(n, cycle) {
+  const idx = Array.from({ length: n }, (_, i) => i);
+  const rand = rng(SEED + cycle * 7919);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [idx[i], idx[j]] = [idx[j], idx[i]];
+  }
+  return idx;
+}
+
+// Whole days between START and today, using local calendar dates (DST-safe)
+function dayNumber() {
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const start = Date.UTC(START[0], START[1] - 1, START[2]);
+  return Math.round((today - start) / 86400000);
+}
+
+// Pick today's item: every item shows once before any repeats
+function pick(day) {
+  const n = BANK.length;
+  const cycle = Math.floor(day / n);
+  return BANK[order(n, cycle)[day % n]];
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function render(item, root) {
+  root.replaceChildren();
+  if (item.type === "quote") {
+    root.append(el("p", "quote", "\u201C" + item.text + "\u201D"));
+    if (item.by) root.append(el("div", "by", item.by));
+  } else if (item.type === "joke") {
+    root.append(el("p", "setup", item.setup));
+    const btn = el("button", "reveal", "Reveal the punchline");
+    btn.addEventListener("click", () => {
+      btn.replaceWith(el("p", "punch", item.punch));
+    });
+    root.append(btn);
+  } else if (item.type === "youtube") {
+    const wrap = el("div", "video");
+    const f = document.createElement("iframe");
+    f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(item.id);
+    f.title = item.caption || "Video";
+    f.allow = "accelerometer; encrypted-media; picture-in-picture; fullscreen";
+    f.allowFullscreen = true;
+    wrap.append(f);
+    root.append(wrap);
+    if (item.caption) root.append(el("p", "caption", item.caption));
+  } else if (item.type === "image") {
+    const img = el("img", "media");
+    img.src = item.src;
+    img.alt = item.caption || "Today's image";
+    root.append(img);
+    if (item.caption) root.append(el("p", "caption", item.caption));
+  } else {
+    root.append(el("p", "quote", item.text));
+  }
+}
+
+function main() {
+  const root = document.getElementById("content");
+  const dayEl = document.getElementById("day");
+  const footer = document.getElementById("footer");
+
+  // ?day=N previews day N (1-based) for testing
+  const param = new URLSearchParams(location.search).get("day");
+  let day = param !== null && !isNaN(parseInt(param, 10)) ? parseInt(param, 10) - 1 : dayNumber();
+
+  if (day < 0) {
+    dayEl.textContent = "Not yet\u2026";
+    root.replaceChildren(el("p", "quote", "The duck wakes up on " + START[2] + "/" + START[1] + "/" + START[0] + "."));
+    return;
+  }
+
+  dayEl.textContent = "Day " + (day + 1);
+  render(pick(day), root);
+  footer.textContent = param === null ? "Come back tomorrow for a new one." : "Preview mode";
+
+  const duck = document.getElementById("duck");
+  const quack = () => {
+    duck.classList.remove("quack");
+    void duck.offsetWidth;
+    duck.classList.add("quack");
+  };
+  duck.addEventListener("click", quack);
+  duck.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") quack(); });
+}
+
+main();
+</script>
+</body>
+</html>
