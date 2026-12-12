@@ -26,7 +26,7 @@
     padding: 2rem 1rem 3rem;
   }
   header { text-align: center; margin-bottom: 1.5rem; }
-  .duck { font-size: 3.5rem; display: inline-block; cursor: pointer; user-select: none; }
+  .duck { width: 120px; height: auto; display: block; margin: 0 auto; cursor: pointer; user-select: none; transform-box: fill-box; transform-origin: 50% 80%; }
   .duck.quack { animation: wobble .6s ease; }
   @keyframes wobble { 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
   h1 { margin: .2rem 0 0; font-size: 2rem; }
@@ -58,7 +58,19 @@
 <body>
 
 <header>
-  <span class="duck" id="duck" role="button" tabindex="0" aria-label="Quack">🦆</span>
+  <svg class="duck" id="duck" viewBox="0 0 200 190" role="button" tabindex="0" aria-label="Quack">
+    <path d="M36 122 Q14 100 28 88 Q52 98 62 114 Z" fill="#ffd23f"/>
+    <ellipse cx="100" cy="138" rx="72" ry="44" fill="#ffd23f"/>
+    <ellipse cx="86" cy="142" rx="30" ry="18" fill="#f2b705"/>
+    <circle cx="136" cy="84" r="36" fill="#ffd23f"/>
+    <ellipse cx="176" cy="92" rx="19" ry="8" fill="#ff8a1f"/>
+    <circle cx="144" cy="78" r="5" fill="#2b2a33"/>
+    <circle cx="146" cy="76" r="1.6" fill="#fff"/>
+    <circle cx="152" cy="94" r="5" fill="#ff9b8a" opacity=".6"/>
+    <rect x="116" y="14" width="40" height="40" rx="3" fill="#15141a"/>
+    <rect x="116" y="40" width="40" height="8" fill="#c0392b"/>
+    <ellipse cx="136" cy="52" rx="36" ry="7" fill="#15141a"/>
+  </svg>
   <h1>Daily Duck</h1>
   <div class="day" id="day"></div>
 </header>
@@ -201,7 +213,10 @@ function main() {
   footer.textContent = param === null ? "Come back tomorrow for a new one." : "Preview mode";
 
   const duck = document.getElementById("duck");
+  const sound = new Audio("quack.mp3");
   const quack = () => {
+    sound.currentTime = 0;
+    sound.play().catch(() => {});
     duck.classList.remove("quack");
     void duck.offsetWidth;
     duck.classList.add("quack");
