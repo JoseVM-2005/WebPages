@@ -86,7 +86,7 @@
    ============================================================ */
 
 // Day 1 of the duck. Format: [year, month, day]. Change to the day you hand over the gift.
-const START = [2026, 12, 5];
+const START = [2026, 12, 15];
 
 // Shuffle seed: change it to get a different (but still fixed) order.
 const SEED = 20261225;
@@ -113,6 +113,15 @@ const BANK = [
   { type: "image", src: "images/IMG003.jpg", caption: "Secret Love Story" },
   { type: "video", src: "videos/miguel_twerk.mp4", caption: "..." },
 ];
+
+// Special days: shown on that calendar date instead of a normal item, and they don't use up a bank item.
+// Keys: "MM-DD" repeats every year, "YYYY-MM-DD" is one specific date.
+// "title" is optional and replaces "Day N" in the header.
+const SPECIAL = {
+  "12-25": { type: "text", title: "Merry Christmas", text: "Merry Christmas! The duck has a gift for you." },
+  "01-01": { type: "quote", title: "Happy New Year", text: "New year, same duck.", by: "The Duck" },
+  // "03-14": { type: "video", title: "Happy birthday", src: "videos/birthday.mp4", caption: "..." },
+};
 
 /* ============================================================
    LOGIC (no need to touch below this line)
@@ -220,11 +229,44 @@ function main() {
   if (day < 0) {
     dayEl.textContent = "Not yet\u2026";
     root.replaceChildren(el("p", "quote", "The duck wakes up on " + START[2] + "/" + START[1] + "/" + START[0] + "."));
+    const earlyDuck = document.getElementById("duck");
+    const earlySound = new Audio("quack.mp3");
+    const earlyQuack = () => {
+      earlySound.currentTime = 0;
+      earlySound.play().catch(() => {});
+      earlyDuck.classList.remove("quack");
+      void earlyDuck.offsetWidth;
+      earlyDuck.classList.add("quack");
+    };
+    earlyDuck.addEventListener("click", earlyQuack);
+    earlyDuck.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") earlyQuack(); });
     return;
   }
 
-  dayEl.textContent = "Day " + (day + 1);
-  const item = pick(day);
+  const KEY = "dailyDuck";
+  let state = { count: 0, lastDay: -1, streak: 0 };
+  try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
+
+  // ?date=MM-DD previews a special day, e.g. ?date=12-25
+  const dateParam = new URLSearchParams(location.search).get("date");
+  const preview = param !== null || dateParam !== null;
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const mmdd = dateParam || pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+  const special = param !== null ? null : (SPECIAL[now.getFullYear() + "-" + mmdd] || SPECIAL[mmdd] || null);
+
+  let index, streak;
+  if (param !== null) {
+    index = day; streak = 0;
+  } else if (state.lastDay === day) {
+    index = state.count - 1; streak = state.streak;
+  } else {
+    index = state.count;
+    streak = state.lastDay === day - 1 ? state.streak + 1 : 1;
+  }
+  const item = special || pick(index);
+  const label = special ? (special.title || "Today") : "Day " + (index + 1);
+  dayEl.textContent = label + (streak > 1 ? " · streak " + streak + " 🔥" : "");
   let opened = false;
   root.hidden = true;
   footer.textContent = "Tap the duck";
@@ -240,6 +282,10 @@ function main() {
     duck.classList.add("quack");
     if (!opened) {
       opened = true;
+      if (!preview && state.lastDay !== day) {
+        const count = special ? state.count : index + 1;
+        try { localStorage.setItem(KEY, JSON.stringify({ count: count, lastDay: day, streak: streak })); } catch (e) {}
+      }
       render(item, root);
       root.hidden = false;
       footer.textContent = param === null ? "Come back tomorrow for a new one." : "Preview mode";
