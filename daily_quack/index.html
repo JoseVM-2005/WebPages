@@ -174,9 +174,9 @@ function render(item, root) {
   } else if (item.type === "youtube") {
     const wrap = el("div", "video");
     const f = document.createElement("iframe");
-    f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(item.id);
+    f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(item.id) + "?autoplay=1&rel=0";
     f.title = item.caption || "Video";
-    f.allow = "accelerometer; encrypted-media; picture-in-picture; fullscreen";
+    f.allow = "autoplay; accelerometer; encrypted-media; picture-in-picture; fullscreen";
     f.referrerPolicy = "strict-origin-when-cross-origin";
     f.allowFullscreen = true;
     wrap.append(f);
@@ -209,8 +209,10 @@ function main() {
   }
 
   dayEl.textContent = "Day " + (day + 1);
-  render(pick(day), root);
-  footer.textContent = param === null ? "Come back tomorrow for a new one." : "Preview mode";
+  const item = pick(day);
+  let opened = false;
+  root.hidden = true;
+  footer.textContent = "Tap the duck";
 
   const duck = document.getElementById("duck");
   const sound = new Audio("quack.mp3");
@@ -220,6 +222,12 @@ function main() {
     duck.classList.remove("quack");
     void duck.offsetWidth;
     duck.classList.add("quack");
+    if (!opened) {
+      opened = true;
+      render(item, root);
+      root.hidden = false;
+      footer.textContent = param === null ? "Come back tomorrow for a new one." : "Preview mode";
+    }
   };
   duck.addEventListener("click", quack);
   duck.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") quack(); });
