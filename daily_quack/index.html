@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Daily Duck</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦆</text></svg>">
 <style>
@@ -23,10 +23,10 @@
     color: var(--ink);
     font-family: Georgia, "Times New Roman", serif;
     display: flex; flex-direction: column; align-items: center;
-    padding: 2rem 1rem 3rem;
+    padding: max(2rem, env(safe-area-inset-top)) 1rem max(3rem, env(safe-area-inset-bottom));
   }
   header { text-align: center; margin-bottom: 1.5rem; }
-  .duck { width: 120px; height: auto; display: block; margin: 0 auto; cursor: pointer; user-select: none; transform-box: fill-box; transform-origin: 50% 80%; }
+  .duck { width: 150px; height: auto; display: block; margin: 0 auto; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transform-box: fill-box; transform-origin: 50% 80%; }
   .duck.quack { animation: wobble .6s ease; }
   @keyframes wobble { 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
   h1 { margin: .2rem 0 0; font-size: 2rem; }
@@ -48,6 +48,7 @@
   button.reveal:focus-visible, .duck:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   .punch { font-size: 1.3rem; line-height: 1.45; margin: 0; font-style: italic; }
   .media { width: 100%; border-radius: 12px; display: block; }
+  video.media { max-height: 75dvh; background: #000; }
   .video { position: relative; aspect-ratio: 16 / 9; }
   .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 12px; }
   .caption { margin: 1rem 0 0; font-size: 1.1rem; line-height: 1.4; }
@@ -85,7 +86,7 @@
    ============================================================ */
 
 // Day 1 of the duck. Format: [year, month, day]. Change to the day you hand over the gift.
-const START = [2026, 12, 11];
+const START = [2026, 12, 5];
 
 // Shuffle seed: change it to get a different (but still fixed) order.
 const SEED = 20261225;
@@ -103,8 +104,8 @@ const SEED = 20261225;
 const BANK = [
   //{ type: "quote", text: "The only way to do great work is to love what you do.", by: "Steve Jobs" },
   { type: "joke", setup: "Why don't scientists trust atoms?", punch: "Because they are just models and nothing is real." },
-  { type: "youtube", id: "65yw9klPklk", caption: "A classic. You knew it was coming." },
-  { type: "youtube", id: "dQw4w9WgXcQ", caption: "A classic. You knew it was coming." },
+  { type: "youtube", id: "65yw9klPklk", caption: "Drumond no jantar do DF." },
+  { type: "youtube", id: "dQw4w9WgXcQ", caption: "Só porque sim, pela fofura" },
   { type: "youtube", id: "QDia3e12czc", caption: "A classic. You knew it was coming." },
   //{ type: "text", text: "Today's mission: drink a glass of water and say something nice to someone." },
   { type: "image", src: "images/IMG001.jpg", caption: "De Elvas para o MUNDO" },
@@ -230,6 +231,7 @@ function main() {
 
   const duck = document.getElementById("duck");
   const sound = new Audio("quack.mp3");
+  sound.preload = "auto";
   const quack = () => {
     sound.currentTime = 0;
     sound.play().catch(() => {});
