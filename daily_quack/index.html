@@ -73,7 +73,7 @@
    ============================================================ */
 
 // Day 1 of the duck. Format: [year, month, day]. Change to the day you hand over the gift.
-const START = [2026, 12, 25];
+const START = [2026, 12, 9];
 
 // Shuffle seed: change it to get a different (but still fixed) order.
 const SEED = 20261225;
@@ -89,7 +89,8 @@ const SEED = 20261225;
    ============================================================ */
 const BANK = [
   { type: "quote", text: "The only way to do great work is to love what you do.", by: "Steve Jobs" },
-  { type: "joke", setup: "Why don't scientists trust atoms?", punch: "Because they make up everything." },
+  { type: "joke", setup: "Why don't scientists trust atoms?", punch: "Because they are just models and nothing is real." },
+  { type: "youtube", id: "65yw9klPklk", caption: "A classic. You knew it was coming." },
   { type: "youtube", id: "dQw4w9WgXcQ", caption: "A classic. You knew it was coming." },
   { type: "text", text: "Today's mission: drink a glass of water and say something nice to someone." },
   { type: "joke", setup: "What do you call a duck that gets all A's?", punch: "A wise quacker." },
@@ -164,6 +165,7 @@ function render(item, root) {
     f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(item.id);
     f.title = item.caption || "Video";
     f.allow = "accelerometer; encrypted-media; picture-in-picture; fullscreen";
+    f.referrerPolicy = "strict-origin-when-cross-origin";
     f.allowFullscreen = true;
     wrap.append(f);
     root.append(wrap);
