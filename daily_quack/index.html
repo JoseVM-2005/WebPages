@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Daily Duck</title>
+<title>Daily Duck Dose</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦆</text></svg>">
 <style>
   :root {
@@ -38,7 +38,7 @@
     padding: 1.8rem 1.5rem;
     box-shadow: 0 6px 0 var(--accent);
   }
-  .quote { font-size: 1.5rem; line-height: 1.45; margin: 0; }
+  .quote { font-size: 1.5rem; line-height: 1.45; margin: 0; white-space: pre-line; }
   .by { margin-top: 1rem; color: var(--muted); font-family: system-ui, sans-serif; }
   .setup { font-size: 1.3rem; line-height: 1.45; margin: 0 0 1.2rem; }
   button.reveal {
@@ -49,6 +49,7 @@
   .punch { font-size: 1.3rem; line-height: 1.45; margin: 0; font-style: italic; }
   .media { width: 100%; border-radius: 12px; display: block; }
   video.media { max-height: 75dvh; background: #000; }
+  .reel { width: 100%; height: 740px; border: 0; border-radius: 12px; background: #fff; }
   .video { position: relative; aspect-ratio: 16 / 9; }
   .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 12px; }
   .caption { margin: 1rem 0 0; font-size: 1.1rem; line-height: 1.4; }
@@ -72,7 +73,7 @@
     <rect x="116" y="40" width="40" height="8" fill="#c0392b"/>
     <ellipse cx="136" cy="52" rx="36" ry="7" fill="#15141a"/>
   </svg>
-  <h1>Daily Duck</h1>
+  <h1>Daily Duck Dose</h1>
   <div class="day" id="day"></div>
 </header>
 
@@ -91,6 +92,9 @@ const START = [2026, 12, 15];
 // Shuffle seed: change it to get a different (but still fixed) order.
 const SEED = 20261225;
 
+// Previews only work with ?key=THIS_WORD in the URL. Change it to something only you know.
+const PREVIEW_KEY = "dev";
+
 /* ============================================================
    THE BANK
    Types:
@@ -99,28 +103,64 @@ const SEED = 20261225;
      { type: "youtube", id: "VIDEO_ID", caption: "..." }
      { type: "image",   src: "images/duck1.jpg", caption: "..." }   (file in repo or full URL)
      { type: "video",   src: "videos/hello.mp4", caption: "..." }   (your own clip, file in repo)
+     { type: "instagram", id: "ABC123xyz", caption: "..." }   (id = the part after /reel/ in the link)
      { type: "text",    text: "..." }
    ============================================================ */
 const BANK = [
   //{ type: "quote", text: "The only way to do great work is to love what you do.", by: "Steve Jobs" },
-  { type: "joke", setup: "Why don't scientists trust atoms?", punch: "Because they are just models and nothing is real." },
-  { type: "youtube", id: "65yw9klPklk", caption: "Drumond no jantar do DF." },
-  { type: "youtube", id: "dQw4w9WgXcQ", caption: "Só porque sim, pela fofura" },
-  { type: "youtube", id: "QDia3e12czc", caption: "A classic. You knew it was coming." },
   //{ type: "text", text: "Today's mission: drink a glass of water and say something nice to someone." },
+  { type: "quote", text: "A duck is a duck, and a quack is a quack.", by: "The Duck" },
+  { type: "quote", text: "Um pato é um Pato, É um Pato", by: "Lá aquele dos óculos massudos e do fado"},
+  { type: "quote", text: "'I didn’t open for the Jonas brothers...' 'Wait I did open for the Jonas brothers!!!'", by: "Conan Gray" },
+  { type: "quote", text: "'It's so embarrassing to be alive, it really is. And everyone looks at you and your like im looking at you too but why are you looking at me'", by: "Conan Gray" },
+  { type: "quote", text: "'How do you get to have a pet turtle? He's like im a biology teacher, i was like you're telling me all i have to do to get a pet turtle is to become a biology teacher'", by: "Conan Gray" },
+  { type: "quote", text: "'Enjoy yourselves but don’t have too much fun because most of these songs are depressing'", by: "Conan Gray" },
+  { type: "quote", text: "'I’m not a good person, I’m a good artist'", by: "Conan Gray" },
+  { type: "quote", text: "'I love being dramatic, because why would you ever deal with any emotion in a logical way when you have the option of completely losing your mind?'", by: "Conan Gray" },
   { type: "image", src: "images/IMG001.jpg", caption: "De Elvas para o MUNDO" },
+  { type: "joke", setup: "Why don't scientists trust atoms?", punch: "Because they are just models and nothing is real." },
+  { type: "instagram", id: "Dfw95_NMiBe", caption: "Sinceramente, franceses" },
+  { type: "youtube", id: "65yw9klPklk", caption: "Drumond no jantar do DF." },
+  { type: "youtube", id: "LNCC6ZYI3SI", caption: "Só porque sim, pela fofura" },
+  { type: "youtube", id: "QDia3e12czc", caption: "A classic. You knew it was coming." },
+  { type: "youtube", id: "QVsJnBV0wXg", caption: "Dose diária de fofura <3" },
+  { type: "youtube", id: "mwNI74pVm5Y", caption: "PAAAAAAAAAAAAAAToooooooooo!!" },
+  { type: "youtube", id: "kx_G2a2hL6U", caption: "Biggus Dickus"},
+  { type: "youtube", id: "ohDB5gbtaEQ", caption: "Como o André Ventura aprendeu a debater"},
+  { type: "youtube", id: "PJvroyewl7Y", caption: "One love parents" },
+  { type: "youtube", id: "gixu-Dl5AcE", caption: "Adoro-te, Bela, é tudo calúnias" },
+  { type: "youtube", id: "rN7weOuJz-0", caption: "Categoria  'Floptok' (1)" },
+  { type: "youtube", id: "DoW14i23buI", caption: "Está a doer-me por isto aqui, mas pode ser que haja alguém que aprecie..." },
+  { type: "youtube", id: "QaJWsnDrl0w", caption: "Categoria  'Floptok' (2)" },
+  { type: "youtube", id: "PIOQWIvdUoM", caption: "É o Frodooooo!" },
+  { type: "youtube", id: "5C4TsU7XrV8", caption: "Caozinhooo" },
+  { type: "youtube", id: "oEWwJ_OmFf8", caption: "Uganda?" },
+  { type: "youtube", id: "itGhunw16FU", caption: "OMG the automatic pilot is deflating!" },
+  { type: "youtube", id: "6ovFtRRtRZQ", caption: "Eu nem sei exatamente quem é a Cupcake (1/5)." },
+  { type: "youtube", id: "qpssPkHtWG0", caption: "Eu nem sei exatamente quem é a Cupcake (2/5)." },
+  { type: "youtube", id: "MTTZC8A2eI4", caption: "Eu nem sei exatamente quem é a Cupcake (3/5)." },
+  { type: "youtube", id: "lyBPxX6k_6Q", caption: "Eu nem sei exatamente quem é a Cupcake (4/5)." },
+  { type: "youtube", id: "LfVI1ZAbIxo", caption: "Eu nem sei exatamente quem é a Cupcake (5/5)." },
+  { type: "youtube", id: "Xue7I3Ufxxs", caption: "Mais PATOOOOOOO. (Atenção: Não foi daqui que tirei o quack oficial do 'Daily Quack'/'Daily Duck Dose')" },
+  { type: "text", text: "There once was a man who loved ducks. \n \n There once was a man who loved ducks. \n He was partial to their feathers and plucks. \n He'd take them to bed, \n Rest their wings on his head, \n And whisper, 'Oh darling, let's get some good f*cks!'" },
   { type: "image", src: "images/IMG002.jpg", caption: "Miguel at home ;)" },
   { type: "image", src: "images/IMG003.jpg", caption: "Secret Love Story" },
-  { type: "video", src: "videos/miguel_twerk.mp4", caption: "..." },
+  { type: "image", src: "images/IMG005.jpeg", caption: "Alguém me sabe explicar porque é que estou a pintar um pato? Podia só ter comprado o raio do pato..." },
+  { type: "image", src: "images/IMG006.jpeg", caption: "Olhem para a Bea, é mesmo linda! Amo-a" },
+  { type: "image", src: "images/IMG007.png", caption: "Dava para fazer uma cena destas com o Miguel" },
+  { type: "image", src: "images/IMG008.png", caption: "Mais franceses" },
+  
 ];
 
 // Special days: shown on that calendar date instead of a normal item, and they don't use up a bank item.
 // Keys: "MM-DD" repeats every year, "YYYY-MM-DD" is one specific date.
 // "title" is optional and replaces "Day N" in the header.
 const SPECIAL = {
-  "12-25": { type: "text", title: "Merry Christmas", text: "Merry Christmas! The duck has a gift for you." },
-  "01-01": { type: "quote", title: "Happy New Year", text: "New year, same duck.", by: "The Duck" },
+  "12-25": { type: "youtube", id: "6cCLiV-cnBA", caption: "Merry Christmas! The duck has a gift for you." },
+  "01-01": { type: "quote", title: "Happy New Year", text: "New year, same quack.", by: "The Duck" },
   // "03-14": { type: "video", title: "Happy birthday", src: "videos/birthday.mp4", caption: "..." },
+  "12-16": { type: "video", src: "videos/miguel_twerk.mp4", caption: "..." },
+  "12-15": { type: "image", src: "images/IMG008.png", caption: "Rodrigo Marques!! Espero que gostes!" },
 };
 
 /* ============================================================
@@ -195,6 +235,16 @@ function render(item, root) {
     wrap.append(f);
     root.append(wrap);
     if (item.caption) root.append(el("p", "caption", item.caption));
+  } else if (item.type === "instagram") {
+    const f = document.createElement("iframe");
+    f.className = "reel";
+    f.src = "https://www.instagram.com/reel/" + encodeURIComponent(item.id) + "/embed";
+    f.title = item.caption || "Instagram reel";
+    f.allow = "autoplay; encrypted-media; fullscreen";
+    f.allowFullscreen = true;
+    f.scrolling = "no";
+    root.append(f);
+    if (item.caption) root.append(el("p", "caption", item.caption));
   } else if (item.type === "video") {
     const v = el("video", "media");
     v.src = item.src;
@@ -223,7 +273,9 @@ function main() {
   const footer = document.getElementById("footer");
 
   // ?day=N previews day N (1-based) for testing
-  const param = new URLSearchParams(location.search).get("day");
+  const qs = new URLSearchParams(location.search);
+  const unlocked = qs.get("key") === PREVIEW_KEY;
+  const param = unlocked ? qs.get("day") : null;
   let day = param !== null && !isNaN(parseInt(param, 10)) ? parseInt(param, 10) - 1 : dayNumber();
 
   if (day < 0) {
@@ -248,7 +300,7 @@ function main() {
   try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
 
   // ?date=MM-DD previews a special day, e.g. ?date=12-25
-  const dateParam = new URLSearchParams(location.search).get("date");
+  const dateParam = unlocked ? qs.get("date") : null;
   const preview = param !== null || dateParam !== null;
   const now = new Date();
   const pad = (n) => String(n).padStart(2, "0");
